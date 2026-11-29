@@ -320,9 +320,13 @@ Full definitions in `architecture-principles/`.
 
 ## Version
 
-0.116.3
+0.117.0
 
 ### Release Notes
+
+#### v0.117.0 (2026-11-28) — author: robert.w.seaton.jr@gmail.com
+
+- feat(sdd): `/sdd-spec` resolves each overlap or contradiction it finds one question at a time (extend the existing spec, create anyway, or drop; keep the existing or the new requirement for a contradiction), records overrides in the new spec and the report, and runs the same check in the `-p` flow; no findings means no prompt (v128)
 
 #### v0.116.3 (2026-11-28) — author: robert.w.seaton.jr@gmail.com
 

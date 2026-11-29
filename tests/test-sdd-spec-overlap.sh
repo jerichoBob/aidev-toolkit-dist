@@ -73,6 +73,15 @@ check "skill has the overlap step" "$skill" "Check the draft for overlap and con
 check "skill calls the requirements subcommand" "$skill" "specs-parse.sh requirements"
 check "skill covers completed specs" "$skill" "specs/completed/"
 check "one-line no-overlap result" "$skill" "no overlap or contradiction found"
+check "findings are resolved one per turn" "$skill" "Resolve each finding, one per turn"
+check "resolution offers extend / create anyway / drop" "$skill" "*Extend {vN}*"
+check "contradiction offers keep-existing / keep-drafted" "$skill" "*Keep the drafted requirement*"
+check "recommended option first with the reason in the message" "$skill" "labelled \"(Recommended)\""
+check "extend amends the existing spec and its README section" "$skill" "amend the existing spec file"
+check "create anyway records the override and reports it" "$skill" "Overlap override ({date})"
+check "no answer keeps the draft and records it unresolved" "$skill" "record the finding under the new spec's \`## Open Questions\` as unresolved"
+check "no findings means no prompt" "$skill" "With no findings there is no prompt"
+check "the -p flow runs the same check" "$skill" "Step 6.7: Check the Description for Overlap and Contradiction"
 step_line=$(grep -n 'Check the draft for overlap' "$SKILL" | head -1 | cut -d: -f1)
 write_line=$(grep -n '^1\. \*\*Write the file\*\*' "$SKILL" | head -1 | cut -d: -f1)
 if [ -n "$step_line" ] && [ -n "$write_line" ] && [ "$step_line" -lt "$write_line" ]; then pass "step comes before the file is written"; else fail "step ($step_line) is not before 'Write the file' ($write_line)"; fi

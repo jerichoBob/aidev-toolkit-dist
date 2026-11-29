@@ -366,7 +366,22 @@ Compare each drafted acceptance criterion against the `AC` and `US` lines of eve
 - **Contradiction**: a drafted criterion cannot hold together with an existing one. Record both requirements side by side with their spec versions.
 - **Nothing found**: say so in one line (`Overlap check: no overlap or contradiction found against {count} specs`) and continue exactly as before.
 
-Findings are listed in the report (Step 3). Interactive resolution (asking which requirement stands, extending an existing spec, recording an override) is not wired in yet; it is tracked in spec v128 Phase 2.
+Findings are listed in the report (Step 3) and resolved one at a time in Step 4.9. With no findings there is no prompt.
+
+4.9. **Resolve each finding, one per turn** (only when Step 4.8 found something; spec v128). Never batch findings into one question, and never block: skipping is always allowed.
+
+Before each `AskUserQuestion` call, print a message of at most four lines that stands alone: the drafted criterion and the existing requirement side by side (with spec versions, open or completed), why they were flagged (overlap or contradiction), what each option changes, and what happens if it stays undecided. Then ask a single question with the recommended option first, labelled "(Recommended)", the reason for the recommendation being in the message text:
+
+- **Overlap** — options: *Extend {vN}* (Recommended when the drafted criterion restates or extends the existing one), *Create anyway*, *Drop the drafted criterion*.
+- **Contradiction** — options: *Keep the existing requirement* (rewrite or drop the drafted criterion), *Keep the drafted requirement* (note that the existing spec needs a change), *Create anyway*.
+
+Act on the answer:
+
+- **Extend {vN}:** amend the existing spec file (add or adjust the acceptance criterion, add a Changelog line) and its section in `specs/README.md` (add tasks for the new work, never check boxes, and keep the Quick Status progress count equal to the real task count), then remove the criterion from the new draft. If no criteria remain in the draft, do not create an empty spec: report that the request was folded into {vN} and stop.
+- **Create anyway:** keep the criterion and add a line to the new spec's Technical Notes, `Overlap override ({date}): {drafted criterion} vs {vN} {requirement id}`, and list the override in the report.
+- **Drop / keep the existing requirement:** remove or rewrite the drafted criterion to fit the existing one.
+- **Keep the drafted requirement (contradiction):** keep it, record the same override line, and say in the report that {vN} must change.
+- **No answer, cancel, or `AskUserQuestion` unavailable:** keep the draft, record the finding under the new spec's `## Open Questions` as unresolved, and say so in the report.
 
 1. **Write the file**: Save to `specs/spec-v{N}-{short-name}.md`
 
@@ -547,6 +562,10 @@ Before creating the spec file, check the tasks defined in Step 5 against any loa
 ## Step 6.6: Check Tasks Against Architecture Principles (only if principles loaded in Step 0.7)
 
 Apply the same check as Step 4.7 in the Normal Append Flow to the tasks defined in Step 5: for each required-severity principle (AP-001, AP-002/AP-007, AP-003, AP-004, AP-006), check the drafted tasks for gaps and patch them directly (add a missing test task, add input-validation/logging tasks, rewrite happy-path-only task descriptions, etc.). Add a note in the spec's Technical Notes section: "Architecture principles applied: [list of principle IDs that triggered additions/rewrites]". If no gaps found, continue silently.
+
+## Step 6.7: Check the Description for Overlap and Contradiction (spec v128)
+
+The `-p` flow drafts no acceptance criteria yet, so run the Step 4.8 index and comparison against the user's description instead: compare what it asks for against the `AC` and `US` lines of the other specs, and resolve each finding with Step 4.9 (extend an existing spec, create anyway, or drop). Record any override in the new spec's Technical Notes. With no findings, say so in one line and continue.
 
 ## Step 7: Create Spec File
 
