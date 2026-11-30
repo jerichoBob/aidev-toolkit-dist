@@ -133,6 +133,7 @@ and become slash commands in any project. Full architecture writeup:
 - `/sdd-spec-tagging` — Commit tagging convention reference
 - `/sdd-specs-doctor [--dry-run]` — Migrate spec files to YAML frontmatter format
 - `/sdd-specs-archive [--dry-run]` — Move completed specs to specs/completed/
+- `/sdd-specs-overlap [--query TEXT] [--top N] [--threshold N] [--out FILE]` — Show overlapping specs, or the specs nearest to an idea
 - `/sdd-specs-update [--force]` — Sync project with SDD infrastructure
 
 Run `/aid <command>` for detailed help on any command. For Bedrock/model config: `/aid bedrock`
@@ -1063,6 +1064,7 @@ Create a new specification document from a description.
 
 **Workflow:**
 
+0. Before anything is drafted or numbered, shows the five specs nearest to your description (`spec-neighbors.py`); if one is close enough (score 0.25 or more) it offers to extend that spec instead of creating a new one, and lists weaker matches as `Related:` in the new spec. Skipped, with a one-line reason, if the finder is unavailable
 1. Finds highest existing spec version, increments by 1
 2. Resolves the spec template — prefers a local `specs/TEMPLATE.md` if present, otherwise falls back to the toolkit's global template. Reports which source was used.
 3. Creates kebab-case filename: `spec-v{N}-{short-name}.md`
@@ -1253,6 +1255,39 @@ Move all `✅ Complete` spec files from `specs/` to `specs/completed/` and mark 
 ```text
 /sdd-specs-archive              Archive all completed specs
 /sdd-specs-archive --dry-run    Preview what would be archived
+```
+
+<!-- /OUTPUT -->
+
+---
+
+## If `$ARGUMENTS` is "sdd-specs-overlap"
+
+<!-- OUTPUT -->
+
+## `/sdd-specs-overlap` — Find Overlapping Specs
+
+**Usage:** `/sdd-specs-overlap [--query TEXT] [--top N] [--threshold N] [--out FILE]`
+
+Shows how much this project's specs overlap, or which existing specs are nearest to an idea, so you extend a spec instead of writing a new one. It reads `specs/` and `specs/completed/` of the current project, is read-only, and needs no network. The score compares wording (TF-IDF), so it finds a repeated idea well and a related design with different words poorly.
+
+**Options:**
+
+| Flag        | Description                                                         |
+| ----------- | ------------------------------------------------------------------- |
+| _(default)_ | Overlap report: pair counts, top pairs, clusters, overlap by category |
+| `--query`   | The five specs nearest to the text, with their criteria             |
+| `--top`     | Report only: pairs shown (default 25)                               |
+| `--threshold` | Report only: score at which specs count as overlapping (default 0.30) |
+| `--out`     | Report only: also write the report to this file                     |
+
+`/sdd-spec` runs the nearest-specs step on its own before drafting, and offers to extend a spec that scores 0.25 or more.
+
+**Example:**
+
+```text
+/sdd-specs-overlap                                   Report for this project
+/sdd-specs-overlap --query "export results to CSV"   Specs nearest to the idea
 ```
 
 <!-- /OUTPUT -->

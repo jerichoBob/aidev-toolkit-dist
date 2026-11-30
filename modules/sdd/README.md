@@ -274,6 +274,17 @@ This will:
 - (no args) - Eligible specs in priority order, then every excluded spec with its reason; \`--priority roi\` also prints each spec's value, cost and gate kinds
 - \`--check-categories\` - Compare every spec in \`specs/\` and \`specs/completed/\` with \`specs/spec-categories.md\` and print \`missing\`, \`fresh\` or \`stale\`, then the \`unlisted:\` and \`dangling:\` versions. \`/sdd-spec-loop --priority roi\` runs it first and, when the result is not \`fresh\`, rewrites the categories file as a product-manager analysis of all specs, keeping the Values you edited. A version followed by \`*\` in the table marks a completed spec
 
+**\`spec-loop-gates.py\`** — Config, gate classifier and parked-question writer for \`/sdd-spec-loop\`:
+
+- \`classify --stdin\` - One task per line on stdin; prints \`GATED\` or \`BUILDABLE\`, the kind and the task, and logs the deciding rule on stderr. Action gates (message, destructive, global-config, commit) always gate; the subject-word gates (environment-write, deploy, sign-off) are skipped for tasks that lead with an authoring verb and write text, a rule, a file, a test or a doc. Unknown tasks are gated (fail closed). \`tests/test-spec-loop-gates.sh\` pins both directions with real task lines
+- \`park\`, \`parked\`, \`config\` - Write and read parked questions, and print the effective \`spec-loop\` config
+
+**\`spec-neighbors.py\`** — Nearest specs and overlap report for any project that uses \`/sdd-*\` (read-only; behind \`/sdd-specs-overlap\` and the neighbor step of \`/sdd-spec\`):
+
+- \`--query TEXT|-\` - The nearest specs (open and completed) with score, band (\`extend\` from 0.25, \`related\` from 0.15), category and, with \`--criteria\`, their user stories and acceptance criteria. \`-\` reads the request from stdin
+- \`--report\` - Pair counts by score, top pairs with shared terms, clusters, overlap by category; writes only with \`--out\`
+- Reads the current project's \`specs/\` (or \`--specs-dir\`) through the \`specs-parse.sh\` next to the script, and the optional \`specs/spec-categories.md\`. Lexical (TF-IDF) and deterministic: it finds a repeated idea, not a related design in other words. \`tests/test-spec-neighbors.sh\` runs it on two fixture projects
+
 **\`spec-digest.py\`** — Read-only. One line per spec in \`specs/\` and \`specs/completed/\` (version, \`*\` if completed, title, tags, problem statement); the input to the category analysis
 
 **\`spec-categories-render.py\`** — Renders \`specs/spec-categories.md\` from a grouping JSON the model writes: marks completed specs, counts them, keeps existing category Values, and refuses to write unless every spec is listed exactly once

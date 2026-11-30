@@ -1,0 +1,47 @@
+# Fixture for tests/test-spec-loop-gates.sh (spec v141).
+# Format: EXPECTED :: KIND :: task text      EXPECTED is BUILDABLE or GATED.
+# KIND is the gate kind the classifier must report, or * to pin only BUILDABLE/GATED.
+# Task text is verbatim from specs/README.md; it is fed to the classifier on stdin.
+#
+# --- False positives from run 20261128-220718: must be BUILDABLE ---
+BUILDABLE :: buildable :: Draft the three rules (user's voice, established tool, manual-migration warning) in at most ten lines
+BUILDABLE :: buildable :: Reuse v129's delivery mechanism for the new text
+BUILDABLE :: buildable :: Confirm the text is installed once and repeat installs do not duplicate it
+BUILDABLE :: buildable :: Document the three rules in `README.md` next to v129's entry
+BUILDABLE :: buildable :: Extend `tests/test-global-guidance.sh` to assert the rules after fresh and repeated installs, with user edits preserved
+BUILDABLE :: buildable :: Run `tests/run-all.sh` and confirm it passes
+BUILDABLE :: buildable :: Add "Verify code-state claims" step to `modules/sdd/skills/sdd-spec.md` after spec drafting and before Step 4.5
+BUILDABLE :: buildable :: Implement claim extraction: scan Context/Why for present-tense code-behavior patterns naming a file/function/module
+BUILDABLE :: buildable :: Capture the named reference alongside each claim sentence
+BUILDABLE :: buildable :: Resolve named file paths; treat nonexistent files as unverified (AC-3)
+BUILDABLE :: buildable :: Grep/read existing files to confirm or contradict each claim
+BUILDABLE :: buildable :: Rewrite contradicted claims to match the source, citing the file (AC-2)
+BUILDABLE :: buildable :: Flag claims not feasibly verifiable as "**Unverified assumption:**" rather than asserting them (AC-4)
+BUILDABLE :: buildable :: Handle the no-claims case as a silent no-op (AC-6)
+BUILDABLE :: buildable :: Add a "Code-state claims: verified/rewritten/flagged" summary line to the existing report, omitted when all counts are zero
+BUILDABLE :: buildable :: List each rewritten/flagged claim briefly (original → outcome) for user review
+BUILDABLE :: buildable :: Add `tests/test-sdd-spec-claim-verification.sh` covering confirmed, contradicted, nonexistent-file, complex-unverifiable, and no-claims cases
+BUILDABLE :: buildable :: Register `tests/test-sdd-spec-claim-verification.sh` in `tests/run-all.sh`
+BUILDABLE :: buildable :: Verify `tests/run-all.sh` passes
+# Authoring verbs with a subject-matter word, other shapes:
+BUILDABLE :: buildable :: Write a section in `docs/deploy.md` describing the production release steps
+BUILDABLE :: buildable :: Document the decision to keep the fixture file in `tests/fixtures/`
+#
+# --- Real gates: must stay GATED ---
+GATED :: message :: Close GitHub issue #31 (gh issue close 31 --repo jerichoBob/aidev-toolkit-dist)
+GATED :: message :: Close GitHub issue #21 (gh issue close 21 --repo jerichoBob/aidev-toolkit-dist)
+GATED :: * :: Manual verification: team-message voice, tool choice in a repo with history, push with a manual migration
+GATED :: message :: Send the weekly summary to the team in Slack
+GATED :: destructive :: Delete the old classifier backup directory
+GATED :: deploy :: Deploy Worker and wire to Stripe webhook settings
+GATED :: global-config :: Support override via `~/.claude/aidev-toolkit/rate-card.json`
+GATED :: global-config :: Run /aid-update to install the change
+GATED :: sign-off :: Confirm with Larry that the group standard is acceptable
+GATED :: sign-off :: Decide placement of the new section with the developer
+GATED :: sign-off :: Resolve the delivery-mechanism Open Question and record the decision in the spec
+GATED :: environment-write :: Backfill the production database with the new column
+GATED :: environment-write :: Write the production secrets to the bucket
+GATED :: commit-push :: Commit and push the change
+#
+# --- Unknown tasks fail closed ---
+GATED :: unclassified :: Ponder the shape of the thing

@@ -80,6 +80,7 @@ SDD_SKILLS=(
     "sdd-spec-tagging.md"
     "sdd-specs-doctor.md"
     "sdd-specs-archive.md"
+    "sdd-specs-overlap.md"
     "sdd-init.md"
     "sdd-spec-status.md"
     "sdd-spec-loop.md"

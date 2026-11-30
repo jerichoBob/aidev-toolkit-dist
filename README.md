@@ -320,9 +320,16 @@ Full definitions in `architecture-principles/`.
 
 ## Version
 
-0.117.0
+0.118.0
 
 ### Release Notes
+
+#### v0.118.0 (2026-11-30) — author: robert.w.seaton.jr@gmail.com
+
+- feat(sdd): `/sdd-spec` shows the five nearest existing specs before it drafts or takes a version number, and offers to extend one that scores 0.25 or more instead of creating a new spec; weaker matches are linked as `Related:` (v128)
+- feat(sdd): `/sdd-specs-overlap` reports how much a project's specs overlap (pair counts, top pairs, clusters, overlap by category) or finds the specs nearest to an idea; `spec-neighbors.py` works in any project that uses `/sdd-*` and reads that project's own `specs/` (v128)
+- feat(spec-loop): the gate classifier gates actions, not subject words: an authoring task such as drafting a rule about migrations is buildable, `reuse`/`capture`/`resolve`/`grep`/`scan`/`flag` are build verbs, and bare `confirm` no longer gates; real gates and unknown tasks stay gated, and each classification logs the rule that decided it (v141)
+- docs(specs): v141 complete and archived, v128 at 16 of 18 (manual verification and the issue close remain), v130 tasks unblocked
 
 #### v0.117.0 (2026-11-28) — author: robert.w.seaton.jr@gmail.com
 

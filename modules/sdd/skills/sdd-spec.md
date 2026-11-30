@@ -61,6 +61,31 @@ If neither the local nor global directory exists, proceed without principles and
 
 Store the loaded principle list (id + title) for reference in Step 4.5, Step 4.7, and the final report. Of particular relevance to spec creation is **AP-005 (Runtime Security Patterns)**, which is scoped specifically to `[specs, sdd-workflow]` and requires every spec's `## Security` section to contain explicit, non-placeholder decisions for Authentication, Authorization, and Audit Logging — this is exactly what Step 4.5 below produces.
 
+## Step 0.8: Find the Nearest Specs (Normal Append and `-p` flows only; spec v128)
+
+Before anything is drafted, look at what already exists, so that the request can extend a spec (inheriting its assumptions and base requirements) instead of becoming a new one. **Run this before any version number is taken**: spec-guard reserves a number in Step 1 (and in Step 3 of the `-p` flow), and an extend must not consume one.
+
+Pass the request on stdin with a quoted heredoc, never as a shell argument (it is user text and may contain quotes or backticks):
+
+```bash
+~/.claude/aidev-toolkit/modules/sdd/scripts/spec-neighbors.py --query - --criteria <<'REQUEST'
+{the description, with any -p / --prioritize flag removed}
+REQUEST
+```
+
+It reads the current project's `specs/` and `specs/completed/` and prints up to five lines, `score<TAB>band<TAB>vN<TAB>open|completed<TAB>category<TAB>title`, each followed by that spec's user stories and acceptance criteria. The band comes from the script (`extend`, `related` or `weak`); do not apply your own cut-offs.
+
+- **The command fails, exits non-zero or is missing** (AC-12): say `Neighbor step skipped: {reason}` in one line and go on. Never block spec creation on it.
+- **No output, or every band is `weak`**: say `Nearest specs: none close (top {score} {vN})` in one line and go on.
+- **Show what was found**: list the lines briefly (version, status, score, title). Read the criteria of the `extend` and `related` ones before judging; do not read whole spec files.
+- **The nearest is `extend`**: print a message of at most four lines that stands alone: the request and the existing spec's name, score and what it already covers; what *Extend* changes (that spec and its README section are amended, no new version number is used, and the new tasks point at its requirements and assumptions instead of restating them); what *Create a new spec* changes; what happens if the question is left. Then ask one `AskUserQuestion`: *Extend {vN}* (recommended), *Create a new spec*, *Cancel*.
+  - **Extend {vN}**: follow the *Extend* action in Step 4.9: amend the existing spec file (new user stories and criteria, a Changelog line) and its section in `specs/README.md` (new tasks, never check boxes, progress count equal to the real task count). Write the new tasks so they reference the base spec's requirements and assumptions. Take no version number, create no new file, skip the rest of this flow, and report `Folded into {vN}`.
+  - **Create a new spec**: continue, and keep the neighbors for the report and for `Related:` (below).
+  - **Cancel, no answer, or `AskUserQuestion` unavailable**: stop (cancel) or continue as a new spec (no answer), and say which.
+- **Neighbors in the `related` band** (and an `extend` neighbor the user chose not to extend): when the new spec is written, add a line `Related: vN, vM` to its Technical Notes and put in `depends_on` the ones the request builds on. This is what links sibling specs to each other.
+
+The requirement-index check in Step 4.8 still runs after drafting; this step only narrows what you read first.
+
 ---
 
 ## Config Flow
@@ -288,6 +313,7 @@ Check whether spec-guard mode is enabled for this project:
    - Get user email: `USER_EMAIL=$(~/.claude/aidev-toolkit/modules/sdd/scripts/user-email.sh get)`
    - Set `creator: $USER_EMAIL` and `owner: $USER_EMAIL` — leave `developer: ""` empty
    - **Do NOT use checkboxes** (`- [ ]` / `- [x]`) anywhere in the spec file — use plain bullets instead
+   - **Related specs (Step 0.8)**: if neighbors were found in the `related` band (or an `extend` neighbor was not extended), add `Related: vN, vM` to Technical Notes and list in `depends_on` the specs this request builds on
    - The spec file is a **design document**, not a progress tracker
 
 4.4. **Step 2.45 — Check for horizontal layer slicing**:
@@ -402,6 +428,7 @@ Act on the answer:
    - Confirm: Quick Status table updated with correct progress (0/{TASK_COUNT})
    - **Security section**: Confirm it was populated (not boilerplate). Summarize in one line what was set for AuthN, AuthZ, and Audit Logging (AP-005).
    - **Architecture principles**: If principles were loaded (Step 0.7), list which ones triggered a task addition/rewrite in Step 4.7 (or "no gaps found" if none did). If principles weren't found, say so.
+   - **Nearest specs** (Step 0.8): the one-line result (none close, skipped with the reason, or the specs listed and what was chosen)
    - **Overlap check** (Step 4.8): the one-line "no overlap" result, or each finding (existing spec and requirement, drafted criterion, overlap or contradiction)
    - **spec-guard**: One line noting whether it's enabled or disabled for this project (from Step 1's check), e.g. `spec-guard: disabled (default) — /sdd-spec --config to view/change`
    - Next steps: Edit the spec file to flesh out details, then run `/sdd-code v{N}`
@@ -586,6 +613,7 @@ Fill in:
   - `created: {today's date in YYYY-MM-DD format}`
   - `creator: $USER_EMAIL` and `owner: $USER_EMAIL` (reuse `$USER_EMAIL` from Step 6) — leave `developer: ""` empty
 
+- **Related specs (Step 0.8):** add `Related: vN, vM` to Technical Notes for neighbors found in the `related` band, and list in `depends_on` the specs the request builds on
 - **Why section:** Use user's description as the primary content
 - **What/How sections:** Leave as boilerplate placeholders from template
 - **Security section:** Populate it now using the same logic as Step 4.5 in the Normal Append Flow (always required — satisfies AP-005). Do not leave it as template boilerplate; apply the boilerplate-detection warning from Step 4.5 if placeholder text remains.
@@ -605,5 +633,6 @@ Tell user:
 - Confirm: Quick Status table updated with correct progress (0/{TASK_COUNT})
 - **Security section**: Confirm it was populated (not boilerplate). Summarize in one line what was set for AuthN, AuthZ, and Audit Logging (AP-005).
 - **Architecture principles**: If principles were loaded (Step 0.7), list which ones triggered a task addition/rewrite in Step 6.6 (or "no gaps found" if none did). If principles weren't found, say so.
+- **Nearest specs** (Step 0.8): the one-line result, as in the Normal Append report
 - **spec-guard**: One line noting whether it's enabled or disabled for this project (from Step 3's check), e.g. `spec-guard: disabled (default) — /sdd-spec --config to view/change`
 - Next steps: Edit the spec file to flesh out What/How sections, then run `/sdd-code v{N.M}`

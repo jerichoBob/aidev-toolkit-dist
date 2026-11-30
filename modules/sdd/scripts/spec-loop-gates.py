@@ -44,13 +44,22 @@ GATES = [
      'the developer', 'Approve: an outbound message or external artifact is created. Decline: stays open.', 'Decline; the developer sends it'),
     ('destructive', r'\bdelete\b|\bremove (the )?(file|dir|folder)|\brm\b|\bdrop\b|\bforce[- ]push\b|\breset --hard\b|\bpurge\b|\bwipe\b',
      'the developer', 'Approve: something is destroyed. Decline: stays open.', 'Decline; the developer deletes it'),
-    ('sign-off', r'\bconfirm\b(?!\s+(gate|step|prompt|question|dialog|button|flow)\b)(?!.*\b(passes|pass|succeeds|exits? 0)\b)|\bmanual(ly)? (verification|check|test)\b|\bdecide\b|\bdecision\b|\bresolve\b.*\bopen question|\bsign[- ]?off\b|\bapprov|\breviewed by\b|\bpresent (it|them|this|the options?|a choice)\b|\bask\b|\bwhether\b|\bwith (bob|the developer|the user)\b|\bfirst real run\b',
+    ('sign-off', r'\bconfirm with\b|\bmanual(ly)? (verification|check|test)\b|\bdecide\b|\bdecision\b|\bresolve\b.*\bopen question|\bsign[- ]?off\b|\bapprov|\breviewed by\b|\bpresent (it|them|this|the options?|a choice)\b|\bask\b|\bwhether\b|\bwith (bob|the developer|the user)\b|\bfirst real run\b',
      'a person (named in the task, else the developer)', 'The answer is recorded and the task is then buildable or closed.', 'Ask at the end of the run'),
 ]
 COMMIT = ('commit-push', r'\bcommit\b|\bpush\b|\bgit add\b',
           'the developer (or set allow_commit in config)', 'Approve: changes are committed or pushed. Decline: left in the working tree.', 'Allow commit only on a passing test run')
-BUILD = re.compile(r'^\W*(add|create|write|restructure|reorganize|implement|fix|update|extend|refactor|document|draft|make|wire|define|rewrite|rename|replace|change|record|list|include|ensure|teach|support|parse|emit|test|tests|cover|handle|use|read|apply|bump|expose|surface|show|print|log|extract|build|generate|compute|convert|split|merge|validate|check)\b', re.I)
-BUILD_ANY = re.compile(r'`[^`]*\.(md|sh|py|json|yaml|yml|js|ts)`|\btests?\b|\bscript\b|\bskill\b|\bdoc(s|umentation)?\b', re.I)
+BUILD = re.compile(r'^\W*(add|create|write|restructure|reorganize|implement|fix|update|extend|refactor|document|draft|make|wire|define|rewrite|rename|replace|change|record|list|include|ensure|teach|support|parse|emit|test|tests|cover|handle|use|read|apply|bump|expose|surface|show|print|log|extract|build|generate|compute|convert|split|merge|validate|check|reuse|capture|resolve|grep|scan|flag|describe|register)\b', re.I)
+BUILD_ANY = re.compile(r'`[^`]*\.(md|sh|py|json|yaml|yml|js|ts|txt)`|\btests?\b|\bscript\b|\bskill\b|\bdoc(s|umentation)?\b', re.I)
+# Spec v141: gate on the action, not on subject-matter words. A task that leads with an authoring verb and
+# writes text, a rule, a file, a test or a doc may name a migration, a release or a decision without doing one.
+# Only the subject-word gates (SOFT_GATES) are skipped; message, destructive, global-config and commit stay action gates.
+AUTHOR = re.compile(r'^\W*(draft|document|add|write|describe|record|update)\b', re.I)
+AUTHOR_OBJECT = re.compile(r'`[^`]*\.(md|sh|py|json|yaml|yml|js|ts|txt)`|\b(tests?|script|skill|docs?|documentation|rules?|text|wording|section|guidance|fixture|template|readme|notes?|step|pattern|verbs?)\b', re.I)
+SOFT_GATES = ('environment-write', 'deploy', 'sign-off')
+# confirm/verify build when checking code, files, scripts, tests or an install count; confirm with a person is a sign-off gate.
+CHECK = re.compile(r'^\W*(confirm|verify)\b', re.I)
+CHECK_OBJECT = re.compile(r'`[^`]*\.(md|sh|py|json|yaml|yml|js|ts|txt)`|\b(code|files?|scripts?|tests?|text|rules?|install(ed|s)?|claims?|paths?|output|duplicate|duplicates|passes|pass)\b', re.I)
 
 
 def log(step, outcome, **kw):
@@ -120,20 +129,34 @@ def load_config(path='.aid/config.yaml'):
 
 def classify(text, cfg):
     t = text or ''
+    authoring = bool(AUTHOR.search(t) and AUTHOR_OBJECT.search(t))
+    skipped = ''
     for kind, rx, who, changes, rec in GATES:
         if re.search(rx, t, re.I):
-            return {'gated': True, 'kind': kind, 'who': who, 'changes': changes, 'recommended': rec}
+            if authoring and kind in SOFT_GATES:
+                skipped = skipped or f'authoring-verb(skipped {kind})'
+                continue
+            return {'gated': True, 'kind': kind, 'who': who, 'changes': changes, 'recommended': rec, 'rule': kind}
     for extra in cfg['extra_gates']:
         if extra and extra.lower() in t.lower():
             return {'gated': True, 'kind': 'project-gate', 'who': 'the developer',
-                    'changes': f'Project gate "{extra}": approve to perform, decline to leave open.', 'recommended': 'Decline until a person decides'}
+                    'changes': f'Project gate "{extra}": approve to perform, decline to leave open.', 'recommended': 'Decline until a person decides',
+                    'rule': 'extra-gate'}
     kind, rx, who, changes, rec = COMMIT
     if re.search(rx, t, re.I) and not cfg['allow_commit']:
-        return {'gated': True, 'kind': kind, 'who': who, 'changes': changes, 'recommended': rec}
-    if BUILD.search(t) or BUILD_ANY.search(t) or re.search(rx, t, re.I):
-        return {'gated': False, 'kind': 'buildable', 'who': '', 'changes': '', 'recommended': ''}
+        return {'gated': True, 'kind': kind, 'who': who, 'changes': changes, 'recommended': rec, 'rule': 'commit-push'}
+    built = lambda rule: {'gated': False, 'kind': 'buildable', 'who': '', 'changes': '', 'recommended': '', 'rule': rule}
+    m = BUILD.search(t)
+    if m:
+        return built(skipped or f'build-verb:{m.group(1).lower()}')
+    m = CHECK.search(t)
+    if m and (CHECK_OBJECT.search(t) or BUILD_ANY.search(t)):
+        return built(skipped or f'check-verb:{m.group(1).lower()}')
+    if BUILD_ANY.search(t) or re.search(rx, t, re.I):
+        return built(skipped or 'build-signal')
     return {'gated': True, 'kind': 'unclassified', 'who': 'the developer',
-            'changes': 'The loop could not tell what this task does, so it will not do it unasked.', 'recommended': 'Decline; run it by hand or reword the task'}
+            'changes': 'The loop could not tell what this task does, so it will not do it unasked.', 'recommended': 'Decline; run it by hand or reword the task',
+            'rule': 'fail-closed'}
 
 
 def park(run_dir, spec, task, kind, cfg):
@@ -195,6 +218,7 @@ def main(argv):
         texts = list(a.text) + ([l for l in stdin_text.splitlines() if l.strip()] if stdin_text is not None else [])
         for t in texts:
             c = classify(t, cfg)
+            log('classify', 'gated' if c['gated'] else 'buildable', kind=c['kind'], rule=c['rule'])
             print(json.dumps(dict(c, task=t)) if a.json else f'{"GATED   " if c["gated"] else "BUILDABLE"}\t{c["kind"]}\t{t}')
         return 0
     if not a.run_dir:
