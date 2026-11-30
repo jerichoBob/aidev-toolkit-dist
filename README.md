@@ -298,11 +298,17 @@ Full definitions in `architecture-principles/`.
 
 ## Global Guidance
 
-`templates/global-claude.md` carries a rule for `~/.claude/CLAUDE.md`: when you have a known goal, every list of blockers is followed by the paths that reach it (what it takes, who does it, how long, a recommendation and a first step), and no path is invented when none exists.
+`templates/global-claude.md` carries two pieces of guidance for `~/.claude/CLAUDE.md`:
 
-- **Fresh install**: the installer copies the template, so the rule is already there.
-- **Existing `~/.claude/CLAUDE.md`**: your file is never overwritten. On a terminal the installer offers to append the rule once and records that it asked (`~/.config/aidev/guidance-offered`). Without a terminal (for example `/aid-update` inside Claude Code) it prints a one-line hint instead. Add the rule any time with `~/.claude/aidev-toolkit/scripts/offer-global-guidance.sh --append`.
-- Every append writes an audit line to `~/.config/aidev/guidance-audit.log`. Repeat runs never duplicate the rule.
+- **Blockers and paths** (v129): when you have a known goal, every list of blockers is followed by the paths that reach it (what it takes, who does it, how long, a recommendation and a first step), and no path is invented when none exists.
+- **Working With Teams and Deploys** (v130), its own section of three rules:
+  - drafts for other people are written in your voice, without crediting the assistant (ask for a disclosure and you get one);
+  - before choosing a tool for a recurring task, the assistant searches your scripts and `git log` for how earlier work did it and uses that tool unless there is a stated reason not to;
+  - when a change ships database migrations that are applied by hand, the assistant says so and asks before any push that triggers an automatic deploy.
+
+- **Fresh install**: the installer copies the template, so both are already there.
+- **Existing `~/.claude/CLAUDE.md`**: your file is never overwritten. Each rule is offered once on its own: on a terminal the installer asks, and `/aid-update` asks through Claude Code, one question per rule. The answer is recorded per rule (`~/.config/aidev/guidance-offered` for blockers, `guidance-offered-teams-deploys` for the new section), so someone who already answered the first is asked only about the second. Without a terminal the installer prints a one-line hint. Add everything any time with `~/.claude/aidev-toolkit/scripts/offer-global-guidance.sh --append`, or one rule with `--append blockers` or `--append teams-deploys`.
+- Every append writes an audit line, with the rule name, to `~/.config/aidev/guidance-audit.log`. Repeat runs never duplicate a rule or touch your own edits.
 
 ---
 
@@ -320,9 +326,15 @@ Full definitions in `architecture-principles/`.
 
 ## Version
 
-0.118.0
+0.119.0
 
 ### Release Notes
+
+#### v0.119.0 (2026-11-30) — author: robert.w.seaton.jr@gmail.com
+
+- feat(guidance): the global template gains a "Working With Teams and Deploys" section: drafts for other people are written in the user's voice, a recurring task uses the tool earlier work used (scripts and `git log` first), and hand-applied migrations are announced with a question before an auto-deploying push (v130)
+- feat(guidance): existing `~/.claude/CLAUDE.md` files are offered each rule once on its own; the answer is recorded per rule, so anyone who already answered the blockers rule is asked only about the new section. `offer-global-guidance.sh` gains `--list` and per-rule `--append <id>` / `--decline <id>`, and `/aid-update` asks one question per waiting rule (v130)
+- docs(specs): v130 at 7 of 9 (manual verification and the issue close remain)
 
 #### v0.118.0 (2026-11-30) — author: robert.w.seaton.jr@gmail.com
 

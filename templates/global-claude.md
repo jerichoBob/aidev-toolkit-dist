@@ -42,6 +42,14 @@ If no project directory exists yet, use `~/.claude/scripts/` or `~/.claude/data/
 
 ---
 
+## Working With Teams and Deploys
+
+- Write messages, status notes and reports for other people in the user's own voice, without crediting the assistant, because the user is accountable for what they send; if the user asks to disclose AI use, do that.
+- Before choosing a tool for a recurring task, search the project's scripts and `git log` for how earlier work did it, and use that tool unless there is a stated reason not to.
+- When a change ships database migrations that are applied by hand, say so and ask before any push that triggers an automatic deploy, because deployed code can run ahead of its schema.
+
+---
+
 ## Development Methodology
 
 ### Definition of Done

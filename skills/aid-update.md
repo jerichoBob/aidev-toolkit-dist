@@ -42,13 +42,13 @@ git -C ~/.claude/aidev-toolkit pull
 ~/.claude/aidev-toolkit/modules/sdd/scripts/user-email.sh ensure
 ```
 
-1. Offer the global guidance rule (v129). The installer cannot ask from inside Claude Code, so ask here. Run:
+1. Offer the global guidance rules (v129 blockers-to-paths, v130 teams and deploys). The installer cannot ask from inside Claude Code, so ask here. Run:
 
 ```bash
 ~/.claude/aidev-toolkit/scripts/offer-global-guidance.sh --pending
 ```
 
-   Exit 0 means an offer is waiting: `~/.claude/CLAUDE.md` exists, lacks the blockers-to-paths rule, and the user has not been asked. Exit 1 means do nothing. On exit 0, use `AskUserQuestion` with one question: append the rule to `~/.claude/CLAUDE.md` (existing content is kept) "(Recommended)", or leave the file alone. On yes run `offer-global-guidance.sh --append`; on no run `offer-global-guidance.sh --decline` so it is never asked again. Never edit `CLAUDE.md` any other way.
+   Exit 0 means an offer is waiting: `~/.claude/CLAUDE.md` exists, lacks at least one rule, and the user has not been asked about it. Exit 1 means do nothing. On exit 0 run `offer-global-guidance.sh --list`: it prints the id of each rule waiting for an answer (`blockers`, `teams-deploys`). For each id, **one per `AskUserQuestion` call, in order**, say in one line what the rule is (blockers: follow every list of blockers with the paths that reach the goal; teams-deploys: drafts for others are in the user's voice, use the tool earlier work used, and ask before an auto-deploying push that ships hand-applied migrations), then ask one question: append it to `~/.claude/CLAUDE.md` (existing content is kept) "(Recommended)", or leave the file alone. On yes run `offer-global-guidance.sh --append <id>`; on no run `offer-global-guidance.sh --decline <id>` so that rule is never asked again. Never edit `CLAUDE.md` any other way.
 
 1. Display the result based on what happened:
 
