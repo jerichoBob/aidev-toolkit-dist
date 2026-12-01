@@ -339,6 +339,29 @@ Specs should close on their own layer. A spec that bundles a core logic/API phas
   - **Acceptance item**: if a spec owning the infra exists, `Edit` it to add an acceptance item noting the new consumer. If none exists, **always ask first** whether to create one — never auto-create a spec without confirmation.
   - **Proceed anyway**: continue unchanged. Mention the override in the report in Step 3.
 
+4.45. **Verify code-state claims** (always run; after the draft is formed and before Step 4.5; spec v117):
+
+A spec that states how the code works today ("X currently sources from Y", "Z is hardcoded in W") can bake a false premise into Phase 1. Check those sentences against the files they name before they are written. Only the Why/Context section is checked; What and How describe the target state.
+
+The mechanical part is a script, so do not re-derive it inline. Pass the drafted text on stdin with a quoted heredoc, never as a shell argument (it is user text and may contain quotes or backticks), from the project root:
+
+```bash
+~/.claude/aidev-toolkit/modules/sdd/scripts/spec-claim-check.py <<'DRAFT'
+{the drafted spec text, or its Why section}
+DRAFT
+```
+
+It prints one line per claim: `status<TAB>file<TAB>symbol<TAB>line<TAB>claim`. It reads only inside the project root. Act on each status:
+
+- **No output** (AC-6): there are no checkable claims. Do nothing, add nothing to the spec, and say nothing in the report.
+- **The command fails, exits non-zero or is missing**: say `Claim check skipped: {reason}` in one line and go on. Never block spec creation on it.
+- **`found`** (AC-1, AC-2): read about 20 lines around `line` in `file`. If the source confirms the claim, keep it as written (counts as *verified*). If the source shows something else, rewrite the sentence to say what the source shows and cite the file and line (counts as *rewritten*). Never keep the original wording once it is contradicted.
+- **`symbol-not-in-file`** (AC-2): the named file exists but does not contain the symbol. Read the file, then rewrite the claim to match what it does contain, citing the file (*rewritten*).
+- **`file-missing`, `symbol-missing`** (AC-3): the named file or symbol cannot be found. Keep the sentence but prefix it `**Unverified assumption:**` (*flagged*). Never assert it as fact and never silently drop it.
+- **`broad`** (AC-4): the claim spans the whole system or an absence, which a bounded read cannot confirm. Prefix it `**Unverified assumption:**` (*flagged*). Whenever confidence is not established, flag; do not assert.
+
+Keep the counts (verified, rewritten, flagged) and, for each rewritten or flagged claim, the original wording and its outcome, for the report.
+
 4.5. **Populate the Security section** (always required — this satisfies **AP-005: Runtime Security Patterns**, loaded in Step 0.7):
 
 After drafting the spec content, fill in the `## Security` section based on the description context. Do not leave it as template boilerplate. Apply this logic:
@@ -430,6 +453,7 @@ Act on the answer:
    - **Architecture principles**: If principles were loaded (Step 0.7), list which ones triggered a task addition/rewrite in Step 4.7 (or "no gaps found" if none did). If principles weren't found, say so.
    - **Nearest specs** (Step 0.8): the one-line result (none close, skipped with the reason, or the specs listed and what was chosen)
    - **Overlap check** (Step 4.8): the one-line "no overlap" result, or each finding (existing spec and requirement, drafted criterion, overlap or contradiction)
+   - **Code-state claims** (Step 4.45; AC-5): `Code-state claims: {N} verified, {M} rewritten, {K} flagged unverified`, then one line per rewritten or flagged claim (`original → outcome`) so the user can review before `/sdd-code`. Omit the whole line and the list when N, M and K are all zero (AC-6).
    - **spec-guard**: One line noting whether it's enabled or disabled for this project (from Step 1's check), e.g. `spec-guard: disabled (default) — /sdd-spec --config to view/change`
    - Next steps: Edit the spec file to flesh out details, then run `/sdd-code v{N}`
 
@@ -614,7 +638,7 @@ Fill in:
   - `creator: $USER_EMAIL` and `owner: $USER_EMAIL` (reuse `$USER_EMAIL` from Step 6) — leave `developer: ""` empty
 
 - **Related specs (Step 0.8):** add `Related: vN, vM` to Technical Notes for neighbors found in the `related` band, and list in `depends_on` the specs the request builds on
-- **Why section:** Use user's description as the primary content
+- **Why section:** Use user's description as the primary content, then run the **Verify code-state claims** step (Step 4.45 in the Normal Append Flow) over it before the file is written, so a present-tense claim about existing code is checked or flagged, not asserted
 - **What/How sections:** Leave as boilerplate placeholders from template
 - **Security section:** Populate it now using the same logic as Step 4.5 in the Normal Append Flow (always required — satisfies AP-005). Do not leave it as template boilerplate; apply the boilerplate-detection warning from Step 4.5 if placeholder text remains.
 
@@ -634,5 +658,6 @@ Tell user:
 - **Security section**: Confirm it was populated (not boilerplate). Summarize in one line what was set for AuthN, AuthZ, and Audit Logging (AP-005).
 - **Architecture principles**: If principles were loaded (Step 0.7), list which ones triggered a task addition/rewrite in Step 6.6 (or "no gaps found" if none did). If principles weren't found, say so.
 - **Nearest specs** (Step 0.8): the one-line result, as in the Normal Append report
+- **Code-state claims** (Step 4.45): the summary line and the list of rewritten or flagged claims, as in the Normal Append report; omitted when all counts are zero
 - **spec-guard**: One line noting whether it's enabled or disabled for this project (from Step 3's check), e.g. `spec-guard: disabled (default) — /sdd-spec --config to view/change`
 - Next steps: Edit the spec file to flesh out What/How sections, then run `/sdd-code v{N.M}`

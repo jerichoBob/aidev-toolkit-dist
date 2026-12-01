@@ -326,9 +326,16 @@ Full definitions in `architecture-principles/`.
 
 ## Version
 
-0.119.0
+0.120.0
 
 ### Release Notes
+
+#### v0.120.0 (2026-12-01) — author: robert.w.seaton.jr@gmail.com
+
+- feat(sdd-spec): `/sdd-spec` checks present-tense claims about existing code before writing them. New Step 4.45 runs `spec-claim-check.py` over the drafted Why/Context: a claim that names a file or symbol is confirmed, rewritten from the source, or flagged "**Unverified assumption:**" when the file or symbol is missing or the claim spans the whole system; no claims means no output and no report line (v117)
+- feat(guidance): the global template gains an "Installed Toolkit Commands Are Global" section telling Claude to propose `/aid-feedback` instead of editing installed commands and skills. Delivery to existing installs is still an open question in the spec (v123)
+- docs(specs): v117 at 13 of 14 (the issue close remains) and v123 at 3 of 11 (the delivery mechanism, its tests and the issue close are parked)
+- chore: add session handoff
 
 #### v0.119.0 (2026-11-30) — author: robert.w.seaton.jr@gmail.com
 

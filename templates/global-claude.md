@@ -48,6 +48,11 @@ If no project directory exists yet, use `~/.claude/scripts/` or `~/.claude/data/
 - Before choosing a tool for a recurring task, search the project's scripts and `git log` for how earlier work did it, and use that tool unless there is a stated reason not to.
 - When a change ships database migrations that are applied by hand, say so and ask before any push that triggers an automatic deploy, because deployed code can run ahead of its schema.
 
+## Installed Toolkit Commands Are Global
+
+- Commands and skills installed by aidev-toolkit live in `~/.claude/commands/` and `~/.claude/skills/`. They are shared by every project and overwritten on `/aid-update`, so an edit there is lost and changes every project.
+- When the user asks to change an installed toolkit command or skill, do not edit those copies. Propose `/aid-feedback` so the change is filed against the toolkit and reaches everyone. This applies only to toolkit-installed commands and skills, not to commands or skills the user wrote themselves.
+
 ---
 
 ## Development Methodology
