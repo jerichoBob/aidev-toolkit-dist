@@ -2,9 +2,9 @@
 name: sdd-spec-prioritize
 tier: extended
 description: "Recommend the top N specs to focus on next, with reasoning"
-argument-hint: "[N] [--milestone]"
+argument-hint: "[N] [--milestone] [--include-out-of-scope]"
 disable-model-invocation: false
-allowed-tools: Read, Grep, AskUserQuestion
+allowed-tools: Read, Grep, AskUserQuestion, Bash(~/.claude/aidev-toolkit/modules/sdd/scripts/*:*)
 ---
 
 # Prioritize Next Specs
@@ -96,6 +96,22 @@ If one or more on-path candidates have such a blocker:
 
 If no blocking open question is found on the milestone path, skip this step's output entirely and proceed straight to Step 4's Top N ranking.
 
+## Step 3.6: Split Out Specs Outside the Work Order (only if a work-order file exists; spec v126)
+
+A project may keep a work-order file naming the work currently in scope (format: `~/.claude/aidev-toolkit/modules/sdd/templates/WORK-ORDER.md`). Resolve and read it with scripts, not by guessing:
+
+```bash
+~/.claude/aidev-toolkit/modules/sdd/scripts/aid-config.sh work-order-path
+~/.claude/aidev-toolkit/modules/sdd/scripts/specs-parse.sh spec-work-order
+```
+
+The first prints the path (`work-order-file` from `.aid/config.yaml`, else `specs/work-order.md`). The second prints `v<N><TAB><value>` for every spec whose frontmatter sets `work_order:`; a spec that is not listed sets none.
+
+- **The work-order file does not exist** (AC-6): skip this step silently. Every candidate stays in the one ranked list, exactly as before.
+- **The file exists**: `Read` it and take the current id from its `# Work Order: <id>` heading. A candidate is **outside the current work order** when it is listed with a value that is not that id (`future`, or another `WO-<n>`). A candidate with no value, or with the current id, is in scope (existing specs are never retagged).
+- **`--include-out-of-scope` in `$ARGUMENTS`**: do not split. Rank everything in one list and mark each out-of-scope candidate `(outside current work order)`.
+- **Otherwise**: remove the out-of-scope candidates from the ranking so none of them can take a Top N slot (AC-5). Keep them, with their `work_order` value, for the separate section in Step 4.
+
 ## Step 4: Display Top N
 
 Determine N from `$ARGUMENTS` (default: 5 if empty or not a positive integer).
@@ -130,6 +146,15 @@ To implement: /sdd-code v{N}
 ```
 
 If fewer than N viable candidates exist, show all of them and note that the backlog is nearly clear.
+
+**Specs outside the current work order (Step 3.6).** When Step 3.6 set any aside, print them after the Top N list, never inside it, as their own section with no ranking:
+
+```text
+Outside current work order ({count})
+- v{N} — {Name} ({task_count} tasks) — work_order: {value}
+```
+
+If the recommendation is also saved to `WHATS_NEXT.md`, write the same section there. Say that `--include-out-of-scope` ranks them with the rest. When Step 3.6 did not run or set nothing aside, print no section and no heading.
 
 ## Step 5: Hand Off to Implementation
 

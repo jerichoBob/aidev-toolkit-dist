@@ -181,21 +181,8 @@ Editing files here directly:
 - Breaks the installed toolkit in ways that are hard to diagnose
 EOF
 
-# Clean up stale aidev-toolkit skill files (skills that were renamed/removed)
-for dir in "$COMMANDS_DIR" "$SKILLS_DIR"; do
-    for file in "$dir"/*.md; do
-        [ -e "$file" ] || continue
-        filename=$(basename "$file")
-        # Check if this file is a known core skill or SDD skill; if not, remove it
-        if [[ ! " ${SKILLS[*]} " =~ " ${filename} " ]] && [[ ! " ${SDD_SKILLS[*]} " =~ " ${filename} " ]] && [[ ! " ${BACKBONE_SKILLS[*]} " =~ " ${filename} " ]] && [[ ! " ${GCHAT_SKILLS[*]} " =~ " ${filename} " ]]; then
-            # Only remove files that look like they were installed by us (plain .md or former symlink)
-            if [ -L "$file" ] || [ -f "$file" ]; then
-                rm "$file"
-                echo -e "  - Removed stale skill file: $filename"
-            fi
-        fi
-    done
-done
+# Stale skill cleanup (skills that were renamed or removed) runs after the copy phase below and
+# acts only on names in the previous installed-set manifest, so a user's own files are never touched.
 
 # Check if already installed
 if [ -d "$TOOLKIT_DIR/.git" ]; then
@@ -484,64 +471,67 @@ else
     echo -e "${YELLOW}skipped${NC} (python3 required)"
 fi
 
+# Installed-set manifest (spec v125): the filenames this installer put in commands/ and skills/.
+# Stale cleanup and uninstall act only on names listed here, so a user's own commands and skills
+# are never touched. Read the previous manifest now, before this run rewrites it.
+MANIFEST="$TOOLKIT_DIR/.installed-skills"
+INSTALL_LOG="$TOOLKIT_DIR/install.log"
+PREV_MANIFEST=""
+[ -f "$MANIFEST" ] && PREV_MANIFEST="$(cat "$MANIFEST")"
+INSTALLED_SKILLS=()
+INSTALL_FAILURES=0
+
+# One audit line per install or removal: actor, action, resource, timestamp, outcome.
+audit_log() {
+    printf 'ts=%s actor=%s action=%s resource=%s outcome=%s\n' \
+        "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "${USER:-$(id -un)}" "$1" "$2" "$3" >> "$INSTALL_LOG" 2>/dev/null || true
+}
+
+# install_skill <source dir> <skill file>: copy one skill into commands/ and skills/.
+# A missing source or a failed copy counts as a failure; the run exits non-zero after the copy phase.
+install_skill() {
+    local source_dir="$1" skill="$2" source ok=true target_dir
+    source="$source_dir/$skill"
+    if [ ! -f "$source" ]; then
+        echo -e "  - $skill ${RED}✗ (not found)${NC}"
+        audit_log install "$source" failure
+        INSTALL_FAILURES=$((INSTALL_FAILURES + 1))
+        return 0
+    fi
+    for target_dir in "$COMMANDS_DIR" "$SKILLS_DIR"; do
+        # remove first so a symlink left by an old install is replaced, not written through;
+        # either step failing (for example an unwritable directory) counts as a failed copy
+        if ! { rm -f "$target_dir/$skill" && cp "$source" "$target_dir/$skill"; }; then
+            ok=false
+        fi
+    done
+    if [ "$ok" = true ]; then
+        echo -e "  - $skill ${GREEN}✓${NC}"
+        INSTALLED_SKILLS+=("$skill")
+        audit_log install "$skill" success
+    else
+        echo -e "  - $skill ${RED}✗ (copy failed)${NC}"
+        audit_log install "$skill" failure
+        INSTALL_FAILURES=$((INSTALL_FAILURES + 1))
+    fi
+}
+
 # Copy skills to both commands/ and skills/ directories (real files, not symlinks)
 echo -e "Copying skills to ${YELLOW}$COMMANDS_DIR${NC} and ${YELLOW}$SKILLS_DIR${NC}..."
 for skill in "${SKILLS[@]}"; do
-    SOURCE="$TOOLKIT_DIR/skills/$skill"
-
-    for TARGET_DIR in "$COMMANDS_DIR" "$SKILLS_DIR"; do
-        TARGET="$TARGET_DIR/$skill"
-        if [ -f "$SOURCE" ]; then
-            rm -f "$TARGET"
-            cp "$SOURCE" "$TARGET"
-        fi
-    done
-
-    if [ -f "$SOURCE" ]; then
-        echo -e "  - $skill ${GREEN}✓${NC}"
-    else
-        echo -e "  - $skill ${RED}✗ (not found)${NC}"
-    fi
+    install_skill "$TOOLKIT_DIR/skills" "$skill"
 done
 
 # Copy SDD module skills
 echo -e "Copying SDD module skills..."
 for skill in "${SDD_SKILLS[@]}"; do
-    SOURCE="$TOOLKIT_DIR/modules/sdd/skills/$skill"
-
-    for TARGET_DIR in "$COMMANDS_DIR" "$SKILLS_DIR"; do
-        TARGET="$TARGET_DIR/$skill"
-        if [ -f "$SOURCE" ]; then
-            rm -f "$TARGET"
-            cp "$SOURCE" "$TARGET"
-        fi
-    done
-
-    if [ -f "$SOURCE" ]; then
-        echo -e "  - $skill ${GREEN}✓${NC}"
-    else
-        echo -e "  - $skill ${RED}✗ (not found)${NC}"
-    fi
+    install_skill "$TOOLKIT_DIR/modules/sdd/skills" "$skill"
 done
 
 # Copy backbone module skills
 echo -e "Copying backbone module skills..."
 for skill in "${BACKBONE_SKILLS[@]}"; do
-    SOURCE="$TOOLKIT_DIR/modules/backbone/skills/$skill"
-
-    for TARGET_DIR in "$COMMANDS_DIR" "$SKILLS_DIR"; do
-        TARGET="$TARGET_DIR/$skill"
-        if [ -f "$SOURCE" ]; then
-            rm -f "$TARGET"
-            cp "$SOURCE" "$TARGET"
-        fi
-    done
-
-    if [ -f "$SOURCE" ]; then
-        echo -e "  - $skill ${GREEN}✓${NC}"
-    else
-        echo -e "  - $skill ${RED}✗ (not found)${NC}"
-    fi
+    install_skill "$TOOLKIT_DIR/modules/backbone/skills" "$skill"
 done
 
 # Ensure backbone scripts are executable
@@ -552,27 +542,44 @@ done
 # Copy gchat module skills
 echo -e "Copying gchat module skills..."
 for skill in "${GCHAT_SKILLS[@]}"; do
-    SOURCE="$TOOLKIT_DIR/modules/gchat/skills/$skill"
-
-    for TARGET_DIR in "$COMMANDS_DIR" "$SKILLS_DIR"; do
-        TARGET="$TARGET_DIR/$skill"
-        if [ -f "$SOURCE" ]; then
-            rm -f "$TARGET"
-            cp "$SOURCE" "$TARGET"
-        fi
-    done
-
-    if [ -f "$SOURCE" ]; then
-        echo -e "  - $skill ${GREEN}✓${NC}"
-    else
-        echo -e "  - $skill ${RED}✗ (not found)${NC}"
-    fi
+    install_skill "$TOOLKIT_DIR/modules/gchat/skills" "$skill"
 done
 
 # Ensure gchat scripts are executable
 for script in "$TOOLKIT_DIR"/modules/gchat/scripts/*.sh; do
     chmod +x "$script" 2>/dev/null || true
 done
+
+# A missing or uncopyable skill, or no skills at all, is a hard failure (spec v125, AC-6)
+if [ "$INSTALL_FAILURES" -gt 0 ] || [ "${#INSTALLED_SKILLS[@]}" -eq 0 ]; then
+    echo "" >&2
+    echo -e "${RED}Error: ${INSTALL_FAILURES} skill(s) could not be installed (${#INSTALLED_SKILLS[@]} installed). The install did not complete.${NC}" >&2
+    echo -e "${RED}See $INSTALL_LOG for the audit lines.${NC}" >&2
+    exit 1
+fi
+
+# Write the installed-set manifest (one filename per line)
+printf '%s\n' "${INSTALLED_SKILLS[@]}" | sort -u > "$MANIFEST.tmp" && mv "$MANIFEST.tmp" "$MANIFEST"
+
+# Remove only skills the previous install put there and this install no longer ships (AC-3, AC-4).
+# No previous manifest (first run after an upgrade) means nothing is removed.
+if [ -n "$PREV_MANIFEST" ]; then
+    while IFS= read -r old; do
+        # a manifest entry is a bare .md filename; anything else is ignored
+        [[ "$old" =~ ^[A-Za-z0-9][A-Za-z0-9._-]*\.md$ ]] || continue
+        if grep -qxF -- "$old" "$MANIFEST"; then continue; fi
+        for dir in "$COMMANDS_DIR" "$SKILLS_DIR"; do
+            if [ -f "$dir/$old" ] || [ -L "$dir/$old" ]; then
+                if rm -f "$dir/$old"; then
+                    echo -e "  - Removed stale skill file: $old"
+                    audit_log remove "$dir/$old" success
+                else
+                    audit_log remove "$dir/$old" failure
+                fi
+            fi
+        done
+    done <<< "$PREV_MANIFEST"
+fi
 
 # Ensure SDD scripts are executable
 chmod +x "$TOOLKIT_DIR/modules/sdd/scripts/specs-parse.sh" 2>/dev/null || true

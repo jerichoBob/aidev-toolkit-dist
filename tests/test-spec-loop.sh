@@ -233,7 +233,7 @@ check "skill stops on repeated failure" "$(cat "$SK")" "repeated-failure"
 check "skill fetches and rebases before a pass" "$(cat "$SK")" "git pull --rebase"
 check "skill asks parked questions one per call" "$(cat "$SK")" "one per \`AskUserQuestion\` call"
 check "listed in installer SDD_SKILLS" "$(cat "$REPO_DIR/scripts/install.sh")" '"sdd-spec-loop.md"'
-check "listed in uninstaller" "$(cat "$REPO_DIR/scripts/uninstall.sh")" "sdd-spec-loop.md"
+check "uninstaller removes installed skills via the manifest (spec v125)" "$(cat "$REPO_DIR/scripts/uninstall.sh")" ".installed-skills"
 check "help entry in docs/aid-help.md" "$(cat "$REPO_DIR/docs/aid-help.md")" 'is "sdd-spec-loop"'
 check "every script the skill calls exists" "$(ls "$SCRIPTS")" "spec-loop-gates.py"
 check "queue script exists" "$(ls "$SCRIPTS")" "spec-loop-queue.py"

@@ -326,9 +326,18 @@ Full definitions in `architecture-principles/`.
 
 ## Version
 
-0.120.0
+0.121.0
 
 ### Release Notes
+
+#### v0.121.0 (2026-12-02) — author: robert.w.seaton.jr@gmail.com
+
+- feat(sdd): work-order-aware spec creation and prioritization. `work_order:` frontmatter (`future` or `WO-<n>`) keeps specs outside the current work order out of `/sdd-spec-prioritize` ranking, listed in their own section; `--include-out-of-scope` overrides. No work-order file means no change (v126)
+- feat(install): skills are discovered by glob instead of hardcoded arrays, the installed set is tracked in `.installed-skills`, uninstall reads it, and each install/removal writes an audit line; a failed copy is a hard failure (v125)
+- fix(clean-install): clone the dist repo
+- docs(browser-harness): paste workaround for rich editors that ignore `insertText`
+- test: opt-in live behavior tests (`AIDEV_LIVE_TESTS=1`) and a login check script
+- docs(specs): v125 at 9/15, v126 at 8/15
 
 #### v0.120.0 (2026-12-01) — author: robert.w.seaton.jr@gmail.com
 

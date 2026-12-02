@@ -28,30 +28,53 @@ if [ "$QUIET" = false ]; then
     echo ""
 fi
 
-# Remove aidev-toolkit skill files from commands/ and skills/ by known name
+# Remove the aidev-toolkit skill files from commands/ and skills/. The list is the installed-set
+# manifest the installer wrote (spec v125), so only files the toolkit installed are removed and a
+# user's own commands and skills are never touched.
 [ "$QUIET" = false ] && echo "Removing aidev-toolkit skill files..."
 
-SKILLS=(
-    "aid.md" "aid-update.md" "aid-feedback.md" "docs-update.md" "inspect.md"
-    "sdlc-plan.md" "arch-review.md" "deal-desk.md" "commit.md" "commit-push.md"
-    "analyze-changes.md" "version-bump.md" "code-stats.md" "lint.md" "screenshots.md"
-    "should-i-trust-it.md" "remember.md" "aws-costs.md" "browser-harness.md"
-    "aid-login.md" "gmail-digest.md" "test-run.md" "test-status.md" "status-footer.md"
-    "backbone-setup.md" "handoff.md"
-    "sdd-code.md" "sdd-code-spec.md" "sdd-spec-prioritize.md" "sdd-spec.md"
-    "sdd-spec-owner.md" "sdd-specs.md" "sdd-specs-update.md" "sdd-spec-tagging.md"
-    "sdd-specs-doctor.md" "sdd-specs-archive.md" "sdd-init.md" "sdd-spec-status.md" "sdd-spec-loop.md"
-)
+MANIFEST="$TOOLKIT_DIR/.installed-skills"
+INSTALL_LOG="$TOOLKIT_DIR/install.log"
 
-for skill in "${SKILLS[@]}"; do
+# One audit line per removal: actor, action, resource, timestamp, outcome. It goes to install.log
+# (which is removed with the toolkit directory below) and, unless --quiet, to the screen.
+audit_log() {
+    local line
+    line="$(printf 'ts=%s actor=%s action=%s resource=%s outcome=%s' \
+        "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "${USER:-$(id -un)}" "$1" "$2" "$3")"
+    echo "$line" >> "$INSTALL_LOG" 2>/dev/null || true
+    [ "$QUIET" = false ] && echo "    $line"
+    return 0
+}
+
+SKILL_LIST=""
+if [ -f "$MANIFEST" ]; then
+    SKILL_LIST="$(cat "$MANIFEST")"
+elif [ -d "$TOOLKIT_DIR" ]; then
+    # No manifest (an install from before v125): fall back to the skill files the toolkit directory ships
+    [ "$QUIET" = false ] && echo -e "  ${YELLOW}No .installed-skills manifest; using the skills shipped in $TOOLKIT_DIR${NC}"
+    for shipped in "$TOOLKIT_DIR"/skills/*.md "$TOOLKIT_DIR"/modules/*/skills/*.md; do
+        [ -f "$shipped" ] || continue
+        [ "$(basename "$shipped")" = "SKILL-TEMPLATE.md" ] && continue
+        SKILL_LIST+="$(basename "$shipped")"$'\n'
+    done
+fi
+
+while IFS= read -r skill; do
+    # a manifest entry is a bare .md filename; anything else is ignored
+    [[ "$skill" =~ ^[A-Za-z0-9][A-Za-z0-9._-]*\.md$ ]] || continue
     for dir in "$COMMANDS_DIR" "$SKILLS_DIR"; do
         target="$dir/$skill"
         if [ -e "$target" ] || [ -L "$target" ]; then
-            rm -f "$target"
-            [ "$QUIET" = false ] && echo -e "  - $skill ${GREEN}✓${NC}"
+            if rm -f "$target"; then
+                [ "$QUIET" = false ] && echo -e "  - $skill ${GREEN}✓${NC}"
+                audit_log remove "$target" success
+            else
+                audit_log remove "$target" failure
+            fi
         fi
     done
-done
+done <<< "$SKILL_LIST"
 
 # Remove telemetry hook from settings.json
 if command -v python3 &> /dev/null; then

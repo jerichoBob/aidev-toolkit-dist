@@ -52,7 +52,7 @@ echo -n "Fetching fresh copy... "
 TEMP_DIR=$(mktemp -d)
 trap "rm -rf '$TEMP_DIR'" EXIT
 
-if gh repo clone jerichoBob/aidev-toolkit "$TEMP_DIR/aidev-toolkit" -- --quiet 2>/dev/null; then
+if gh repo clone jerichoBob/aidev-toolkit-dist "$TEMP_DIR/aidev-toolkit" -- --quiet 2>/dev/null; then
     echo -e "${GREEN}✓${NC}"
 else
     echo -e "${RED}✗${NC}"

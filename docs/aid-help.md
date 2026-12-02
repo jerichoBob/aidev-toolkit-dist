@@ -126,7 +126,7 @@ and become slash commands in any project. Full architecture writeup:
 
 #### Spec-Driven Development (SDD) — Extended
 
-- `/sdd-spec-prioritize [N]` — Recommend top N specs to focus on next
+- `/sdd-spec-prioritize [N] [--milestone] [--include-out-of-scope]` — Recommend top N specs to focus on next; specs outside the current work order are listed in their own section
 - `/sdd-spec-status <vN>` — Show phase-by-phase progress for a specific spec
 - `/sdd-spec-loop [--dry-run] [--priority STRATEGY] [--max-passes N] [--budget-tokens N | --budget-usd N] [--commit | --no-commit]` — Build eligible specs in turn until the queue, pass limit or budget runs out; gated tasks are parked and asked at the end
 - `/sdd-spec-owner <version> [set <email> | unset]` — Set or unset spec owner
@@ -1115,15 +1115,18 @@ Picks the next spec you own that has no incomplete dependency or external blocke
 
 ## `/sdd-spec-prioritize` — Prioritize Next Specs
 
-**Usage:** `/sdd-spec-prioritize`
+**Usage:** `/sdd-spec-prioritize [N] [--milestone] [--include-out-of-scope]`
 
 Analyze all active (incomplete) specs and recommend the top N to focus on next (default: 5). Reads each spec file to assess type, scope, dependencies, and value — then ranks them with one-paragraph reasoning per recommendation. After displaying results, prompts you to pick a spec and hands off directly to `/sdd-code`.
+
+**Work order (optional):** when a work-order file exists (`specs/work-order.md`, or the path in `work-order-file` in `.aid/config.yaml`), specs whose `work_order:` frontmatter is `future` or another `WO-<n>` are left out of the ranking and printed in a separate "Outside current work order" section. Specs with no `work_order:` are in scope. Without a work-order file nothing changes. Format: `modules/sdd/templates/WORK-ORDER.md`.
 
 **Examples:**
 
 ```text
 /sdd-spec-prioritize          Show top 5 specs to work on next
 /sdd-spec-prioritize 10       Show top 10 specs
+/sdd-spec-prioritize --include-out-of-scope   Rank specs outside the work order with the rest
 ```
 
 <!-- /OUTPUT -->
@@ -1366,7 +1369,7 @@ Code against the spec checklist.
 
 | Command                    | Purpose                                             |
 | -------------------------- | --------------------------------------------------- |
-| `/sdd-spec-prioritize [N]` | Recommend top N specs to focus on next (default: 5) |
+| `/sdd-spec-prioritize [N]` | Recommend top N specs to focus on next (default: 5; specs outside the work order listed apart) |
 | `/sdd-code [vN]`           | Implement an entire spec end-to-end                 |
 | `/sdd-spec-loop`           | Build eligible specs in turn within a budget        |
 | `/sdd-spec-tagging`        | Commit tagging convention (`[vN:pN:sN]`)            |

@@ -9,6 +9,7 @@ owner: email@example.com    # accountable/prioritization party — set at creati
 developer: ""                # active implementer — set at claim/checkout time, empty until claimed
 depends_on: []
 tags: []
+# work_order: future   # optional: future | WO-<n>; absent = in scope (format: modules/sdd/templates/WORK-ORDER.md)
 ---
 
 <!--

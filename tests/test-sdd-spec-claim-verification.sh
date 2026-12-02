@@ -80,7 +80,7 @@ OUT=$(c "$(wrap '`../../../../etc/passwd` currently lists the accounts.')")
 echo ""
 echo "Test: quotes and backticks in the draft are data, not shell (heredoc-safe)"
 OUT=$(c "$(wrap '`engine.py` currently has "$(touch /tmp/claim-check-injected)" in it.')")
-[ ! -e /tmp/claim-check-injected ] && pass "no command was executed" || { fail "command injected"; rm -f /tmp/claim-check-injected; }
+[ ! -e /tmp/claim-check-injected ] && pass "no command was executed" || fail "command injected (a file was created at /tmp/claim-check-injected)"
 
 echo ""
 echo "Test: the progress line goes to stderr, not stdout"

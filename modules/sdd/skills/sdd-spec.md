@@ -88,6 +88,23 @@ The requirement-index check in Step 4.8 still runs after drafting; this step onl
 
 ---
 
+## Step 0.9: Load the Work Order (Normal Append and `-p` flows only; spec v126)
+
+A project may keep a work-order file naming the work currently in scope (format: `~/.claude/aidev-toolkit/modules/sdd/templates/WORK-ORDER.md`). Resolve its path with the script, never by guessing:
+
+```bash
+~/.claude/aidev-toolkit/modules/sdd/scripts/aid-config.sh work-order-path
+```
+
+It prints the `work-order-file` value from `.aid/config.yaml`, else `specs/work-order.md`.
+
+- **The file does not exist** (AC-6): skip this step silently. Say nothing, ask nothing, and behave exactly as before, including any `## Milestones` handling.
+- **The file exists**: read it and keep its work-order id and `In scope` / `Not in scope` bullets in mind as the work order. A spec's own `work_order:` frontmatter field is optional; absent means in scope.
+
+This step only loads the file. The per-requirement scope check that uses it is specified in spec v126 Phase 2 and is not part of this step yet.
+
+---
+
 ## Config Flow
 
 Use this flow when `--config` is present anywhere in `$ARGUMENTS`.

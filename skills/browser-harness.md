@@ -116,6 +116,8 @@ rg --files ~/Developer/browser-harness/domain-skills
 
 If a skill exists for the target domain, read it before starting. It contains stable selectors, private APIs, waits, and known traps.
 
+If the target is a document editor and typed text does not appear, see "Rich editors that ignore `insertText`" below before retrying.
+
 ### Step 6: Run the task
 
 ```bash
@@ -161,6 +163,21 @@ mkdir -p ~/Developer/browser-harness/domain-skills/<site>
 ```
 
 Then open a PR to `browser-use/browser-harness`.
+
+### Rich editors that ignore `insertText`
+
+Some rich editors silently ignore CDP `Input.insertText` (what `type_text` sends): no error, and no text appears. Confirmed 2026-11-06 on PowerPoint Online (`sharepoint.com`, `officeapps.live.com`; the editor is a cross-origin iframe, `usc-powerpoint.officeapps.live.com`, with focus element `#WACViewPanel_EditingElement`), whether the text goes to the top-level page or to the iframe's session. If typed text never shows up, replace it by pasting:
+
+1. Select the text with a real triple-click: `cdp("Input.dispatchMouseEvent", ...)` with `mousePressed` then `mouseReleased` at `clickCount` 1, then 2, then 3, sent in sequence. `click_at_xy(x, y, clicks=3)` is not enough: it sends one event with `clickCount=3` and only places a caret.
+2. Put the new text on the clipboard. On macOS use `pbcopy`; elsewhere use the platform's clipboard tool.
+3. Send Meta+V with `cdp("Input.dispatchKeyEvent", type="rawKeyDown", key="v", code="KeyV", windowsVirtualKeyCode=86, modifiers=4, commands=["paste"])`, then the matching `keyUp`.
+
+Gotchas:
+
+- The first click puts a text box into edit mode and reflows it, so take a fresh `capture_screenshot(path)` before targeting coordinates.
+- Edit bottom-up, so earlier edits do not move later targets.
+- The window can be resized mid-task: re-check `page_info()` and `devicePixelRatio`.
+- The paste overwrites the user's clipboard. Tell them.
 
 ## Notes
 

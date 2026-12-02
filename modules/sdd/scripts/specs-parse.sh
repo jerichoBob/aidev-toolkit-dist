@@ -4,7 +4,7 @@ set -euo pipefail
 # specs-parse.sh — Shared parsing infrastructure for SDD module
 # Reads specs/README.md and outputs structured data for skill consumption.
 # Usage: specs-parse.sh <subcommand>
-# Subcommands: status, next-task, next-phase, next-version, staleness, structure, spec-list, spec-roles, requirements
+# Subcommands: status, next-task, next-phase, next-version, staleness, structure, spec-list, spec-roles, spec-work-order, requirements
 
 README="specs/README.md"
 
@@ -329,6 +329,32 @@ cmd_spec_list() {
   rm -f "$temp_output"
 }
 
+# spec_file_for_version <version-without-v>
+# Print the spec file (specs/ then specs/completed/) for a version such as 12, 9.1 or 68-api.
+# Dies when none exists; ambiguity is an error from resolve_spec_file.
+spec_file_for_version() {
+  local version="$1" spec_file
+  if [[ "$version" =~ ^([0-9]+(\.[0-9]+)?)-(${LAYER_SUFFIXES})$ ]]; then
+    spec_file=$(resolve_spec_file "${BASH_REMATCH[1]}" "${BASH_REMATCH[3]}" specs specs/completed) || exit 1
+  else
+    spec_file=$(ls specs/spec-v"${version}"-*.md specs/completed/spec-v"${version}"-*.md 2>/dev/null | head -1 || true)
+  fi
+  [[ -n "$spec_file" ]] || die "No spec file found for version v${version}"
+  echo "$spec_file"
+}
+
+# frontmatter_value <file> <key>
+# Print one top-level frontmatter value with any inline comment, quotes and padding removed.
+frontmatter_value() {
+  local val
+  val=$(awk '/^---$/{c++; next} c==1' "$1" | sed -n "s/^$2:[[:space:]]*//p" | head -1)
+  val="${val%%#*}"
+  val="${val%"${val##*[![:space:]]}"}"
+  val="${val#\"}"; val="${val%\"}"
+  val="${val#\'}"; val="${val%\'}"
+  printf '%s' "$val"
+}
+
 # Print creator/owner/developer from a spec file's YAML frontmatter.
 # Usage: cmd_spec_roles <version>
 # Prints "—" for any field missing from frontmatter (backward compatibility
@@ -339,12 +365,7 @@ cmd_spec_roles() {
   version="${version#v}"
 
   local spec_file
-  if [[ "$version" =~ ^([0-9]+(\.[0-9]+)?)-(${LAYER_SUFFIXES})$ ]]; then
-    spec_file=$(resolve_spec_file "${BASH_REMATCH[1]}" "${BASH_REMATCH[3]}" specs specs/completed) || exit 1
-  else
-    spec_file=$(ls specs/spec-v"${version}"-*.md specs/completed/spec-v"${version}"-*.md 2>/dev/null | head -1 || true)
-  fi
-  [[ -n "$spec_file" ]] || die "No spec file found for version v${version}"
+  spec_file=$(spec_file_for_version "$version") || exit 1
 
   local frontmatter
   frontmatter=$(awk '/^---$/{c++; next} c==1' "$spec_file")
@@ -367,6 +388,35 @@ cmd_spec_roles() {
   echo "creator: ${creator:-—}"
   echo "owner: ${owner:-—}"
   echo "developer: ${developer:-—}"
+}
+
+# Print the optional work_order frontmatter value (spec v126; absent means in scope).
+# Usage: cmd_spec_work_order <version>  -> "work_order: <value>" ("—" when the spec sets none)
+#        cmd_spec_work_order            -> "v<N><TAB><value>" for each spec in specs/ that sets one
+cmd_spec_work_order() {
+  local version="${1:-}"
+  if [[ -z "$version" ]]; then
+    local f base name val
+    for f in specs/spec-v*.md; do
+      [[ -f "$f" ]] || continue
+      val=$(frontmatter_value "$f" work_order)
+      [[ -n "$val" ]] || continue
+      name="$(basename "$f" .md)"
+      if [[ "$name" =~ ^spec-v([0-9]+(\.[0-9]+)?)-.*-(${LAYER_SUFFIXES})$ ]]; then
+        base="v${BASH_REMATCH[1]}-${BASH_REMATCH[3]}"
+      else
+        [[ "$name" =~ ^spec-v([0-9]+(\.[0-9]+)?)- ]] || continue
+        base="v${BASH_REMATCH[1]}"
+      fi
+      printf '%s\t%s\n' "$base" "$val"
+    done
+    return 0
+  fi
+  version="${version#v}"
+  local spec_file val
+  spec_file=$(spec_file_for_version "$version") || exit 1
+  val=$(frontmatter_value "$spec_file" work_order)
+  echo "work_order: ${val:-—}"
 }
 
 # Return just the next integer version number (highest existing + 1).
@@ -458,9 +508,10 @@ case "${1:-}" in
   structure)    cmd_structure ;;
   spec-list)    cmd_spec_list "${@:2}" ;;
   spec-roles)   cmd_spec_roles "${2:-}" ;;
+  spec-work-order) cmd_spec_work_order "${2:-}" ;;
   requirements) cmd_requirements ;;
   *)
-    echo "Usage: specs-parse.sh <status|next-task|next-phase|next-version|staleness|structure|spec-list|spec-roles|requirements>"
+    echo "Usage: specs-parse.sh <status|next-task|next-phase|next-version|staleness|structure|spec-list|spec-roles|spec-work-order|requirements>"
     exit 1
     ;;
 esac
